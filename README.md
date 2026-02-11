@@ -36,14 +36,14 @@ Agent：刚在海边散了会儿步，给你看看～ [附上海边照片]
 ### 通过 OpenClaw 安装（推荐）
 
 ```bash
-openclaw skill install https://github.com/rain1898/avatarkit/raw/main/SKILL.md
+openclaw skill install https://github.com/reed1898/avatarkit/raw/main/SKILL.md
 ```
 
 ### 手动安装
 
 ```bash
 cd ~/.openclaw/workspace/skills
-git clone https://github.com/rain1898/avatarkit.git
+git clone https://github.com/reed1898/avatarkit.git
 cd avatarkit
 npm install
 npm run build
