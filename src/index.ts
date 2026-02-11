@@ -2,8 +2,13 @@
  * index.ts - AvatarKit Skill Main Entry Point
  * 
  * AI 伴侣形象系统 - 让你的 Agent 拥有专属外貌、声音和动态表达
+ * 
+ * 支持配置：
+ * - 自建后端 API
+ * - 第三方模型提供商（FAL、ElevenLabs 等）
+ * - 混合模式
  */
-import { AvatarKitApi } from './api';
+import { AvatarKitApi, ProviderConfig } from './api';
 import { AvatarManager, AvatarStorage } from './avatar';
 import { ImageManager } from './image';
 import { VoiceManager } from './voice';
@@ -35,6 +40,29 @@ export * from './types';
 export { manifest } from './SKILL';
 
 /**
+ * Extended configuration with provider options
+ */
+export interface AvatarKitFullConfig extends AvatarKitConfig {
+  /**
+   * 自定义后端 API 地址
+   * 默认: https://api.avatarkit.com/v1
+   */
+  baseUrl?: string;
+  
+  /**
+   * 模型提供商配置
+   * 用于直接连接第三方服务，绕过自建后端
+   */
+  providers?: ProviderConfig;
+  
+  /**
+   * 超时设置（毫秒）
+   * 默认: 30000
+   */
+  timeout?: number;
+}
+
+/**
  * Main AvatarKit class - 主类
  */
 export class AvatarKit {
@@ -47,16 +75,20 @@ export class AvatarKit {
   public readonly natural: NaturalInteraction;
 
   // Configuration
-  private config: AvatarKitConfig;
+  private config: AvatarKitFullConfig;
 
-  constructor(config: AvatarKitConfig) {
+  constructor(config: AvatarKitFullConfig) {
     this.config = config;
 
-    // Initialize API client
-    this.api = new AvatarKitApi({
-      apiKey: config.apiKey,
-      baseUrl: 'https://api.avatarkit.com/v1',
-    });
+    // Initialize API client with custom configuration
+    this.api = new AvatarKitApi(
+      {
+        apiKey: config.apiKey,
+        baseUrl: config.baseUrl || 'https://api.avatarkit.com/v1',
+        timeout: config.timeout || 30000,
+      },
+      config.providers
+    );
 
     // Initialize managers
     this.avatar = new AvatarManager({
@@ -114,14 +146,6 @@ export class AvatarKit {
    * 自然对话模式 - Natural Conversation Mode
    * 
    * 核心方法：处理用户消息，自然融入图片/语音
-   * 
-   * @example
-   * ```typescript
-   * // 用户：在干嘛？
-   * const response = await avatarkit.chat('在干嘛？', 'user123');
-   * // response.text: "刚在海边散了会儿步，给你看看～"
-   * // response.image: [生成的场景图片]
-   * ```
    */
   async chat(
     message: string,
@@ -132,8 +156,6 @@ export class AvatarKit {
 
   /**
    * 快速回复 - Quick Reply
-   * 
-   * 生成文字回复，不带图片/语音
    */
   async reply(message: string, userId: string = 'default'): Promise<string> {
     const response = await this.chat(message, userId);
@@ -142,8 +164,6 @@ export class AvatarKit {
 
   /**
    * 生成场景图片 - Generate Scene Image
-   * 
-   * 根据描述生成 Agent 场景图片
    */
   async scene(
     description: string,
@@ -163,8 +183,6 @@ export class AvatarKit {
 
   /**
    * 语音回复 - Voice Reply
-   * 
-   * 将文字转换为语音
    */
   async speak(text: string): Promise<Buffer | null> {
     return this.voice.speak(text);
@@ -248,8 +266,6 @@ export class AvatarKit {
 
   /**
    * OpenClaw Skill Interface - onMessage handler
-   * 
-   * 这是 OpenClaw 调用的主要入口点
    */
   async onMessage(message: {
     content: string;
@@ -394,7 +410,7 @@ export class AvatarKit {
 /**
  * Create AvatarKit instance
  */
-export function createAvatarKit(config: AvatarKitConfig): AvatarKit {
+export function createAvatarKit(config: AvatarKitFullConfig): AvatarKit {
   return new AvatarKit(config);
 }
 

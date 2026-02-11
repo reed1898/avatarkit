@@ -3,7 +3,7 @@
 **Version:** 0.1.0  
 **Author:** AvatarKit Team  
 **License:** MIT  
-**Homepage:** https://avatarkit.com
+**Homepage:** https://github.com/rain1898/avatarkit
 
 ---
 
@@ -20,7 +20,7 @@ AvatarKit 是 OpenClaw 生态内的 AI 伴侣形象系统，让你的 Agent 拥�
 
 ### 自然交互设计
 
-AvatarKit 不使用命令式交互！图片和语音是情感表达的一部分，Agent 主动根据对话上下文决定是否发送。
+AvatarKit 采用自然交互设计，Agent 会根据对话上下文主动决定是否发送图片或语音。
 
 ```
 ❌ 错误示例：
@@ -42,7 +42,7 @@ Agent：辛苦啦，我在窗边泡了杯茶，要不要聊聊天？ [附上窗�
 ### 通过 OpenClaw 安装
 
 ```bash
-openclaw skill install https://avatarkit.com/skill.md
+openclaw skill install https://github.com/rain1898/avatarkit/raw/main/SKILL.md
 ```
 
 ### 手动安装
@@ -50,7 +50,7 @@ openclaw skill install https://avatarkit.com/skill.md
 1. 克隆仓库
 ```bash
 cd ~/.openclaw/workspace/skills
-git clone https://github.com/avatarkit/avatarkit-skill.git avatarkit
+git clone https://github.com/rain1898/avatarkit.git avatarkit
 ```
 
 2. 安装依赖
@@ -66,6 +66,44 @@ npm run build
 
 ---
 
+## ⚠️ 重要：后端配置
+
+**AvatarKit 需要后端 API 支持**，你可以选择以下方式之一：
+
+### 方式一：自建后端（推荐）
+
+1. 克隆仓库后，进入 backend 目录
+2. 配置 FAL.ai 和 ElevenLabs API keys
+3. 部署到你的服务器
+4. 配置前端连接你的后端
+
+详见 [backend/README.md](https://github.com/rain1898/avatarkit/blob/main/backend/README.md)
+
+### 方式二：直连第三方服务
+
+配置 providers 直接连接 FAL、ElevenLabs 等：
+
+```json
+{
+  "providers": {
+    "imageProvider": {
+      "type": "fal",
+      "apiKey": "your_fal_key"
+    },
+    "voiceProvider": {
+      "type": "elevenlabs",
+      "apiKey": "your_elevenlabs_key"
+    }
+  }
+}
+```
+
+### 方式三：等待官方云服务
+
+AvatarKit 官方云服务即将推出，届时可直接使用托管服务。
+
+---
+
 ## 配置
 
 在 OpenClaw 配置文件中添加：
@@ -76,7 +114,8 @@ npm run build
     "avatarkit": {
       "enabled": true,
       "config": {
-        "apiKey": "your_api_key_here",
+        "apiKey": "your_backend_api_key",
+        "baseUrl": "https://your-backend.com/v1",
         "avatar": {
           "name": "小晴",
           "gender": "female",
@@ -107,7 +146,8 @@ npm run build
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| `apiKey` | string | - | **必需** AvatarKit API Key |
+| `apiKey` | string | - | **必需** 后端 API Key |
+| `baseUrl` | string | - | **必需** 后端 API 地址 |
 | `avatar.name` | string | "小晴" | Agent 名字 |
 | `avatar.gender` | string | "female" | 性别: male/female/neutral |
 | `avatar.style` | string | "anime" | 风格: anime/realistic/3d/pixel |
@@ -141,7 +181,7 @@ AvatarKit 注册以下命令：
 
 | 命令 | 用法 | 说明 |
 |------|------|------|
-| `/avatar` | `/avatar [show]` | 管理形象 |
+| `/avatar` | `/avatar [create\|show]` | 管理形象 |
 | `/scene` | `/scene [description]` | 生成场景图片 |
 | `/voice` | `/voice [speak\|list]` | 语音相关 |
 | `/quota` | `/quota` | 查看配额 |
@@ -153,6 +193,7 @@ import { AvatarKit } from 'openclaw-avatarkit';
 
 const avatarkit = new AvatarKit({
   apiKey: 'your_api_key',
+  baseUrl: 'https://your-backend.com/v1',
 });
 
 // 创建形象
@@ -160,7 +201,6 @@ await avatarkit.createAvatar({
   name: '小晴',
   gender: 'female',
   style: 'anime',
-  personality: '温柔、喜欢分享生活',
 });
 
 // 自然对话
@@ -184,51 +224,29 @@ const prefs = await avatarkit.getPreferences();
 ```
 用户(OpenClaw)
     ↓
-AvatarKit Skill (TypeScript)
+AvatarKit Skill (TypeScript)  ← 开源
     ↓
-AvatarKit API (REST)
+AvatarKit API (REST)          ← 需自建或使用官方服务
     ↓
-模型供应商 (FAL / ElevenLabs / etc.)
+模型供应商 (FAL/ElevenLabs等)
 ```
 
 ### 模块结构
 
 ```
 avatarkit/
-├── api.ts      # API 客户端
-├── avatar.ts   # 形象管理
-├── image.ts    # 图片生成
-├── voice.ts    # 语音合成
-├── memory.ts   # 角色记忆
-├── natural.ts  # 自然交互逻辑 ← 核心
-└── index.ts    # 主入口
+├── src/              # Skill 代码（开源）
+│   ├── api.ts
+│   ├── avatar.ts
+│   ├── image.ts
+│   ├── voice.ts
+│   ├── memory.ts
+│   ├── natural.ts    # ⭐ 自然交互核心
+│   └── index.ts
+├── backend/          # 后端服务（自建）
+├── SKILL.md
+└── README.md
 ```
-
----
-
-## API 端点
-
-AvatarKit 服务端 API（需要 API Key）：
-
-### 形象 API
-- `POST /v1/avatar/create` - 创建形象
-- `GET /v1/avatar/{id}` - 获取形象
-- `PUT /v1/avatar/{id}` - 更新形象
-- `DELETE /v1/avatar/{id}` - 删除形象
-
-### 图片 API
-- `POST /v1/image/generate` - 生成图片
-- `POST /v1/image/scene` - 生成场景
-- `GET /v1/image/{id}/status` - 查询状态
-
-### 语音 API
-- `POST /v1/voice/synthesize` - 语音合成
-- `POST /v1/voice/clone` - 声音克隆
-- `GET /v1/voice/list` - 列出声音
-
-### 配额 API
-- `GET /v1/quota` - 获取配额
-- `GET /v1/quota/usage` - 获取使用情况
 
 ---
 
@@ -246,28 +264,15 @@ npm run build
 
 # 测试
 npm test
-
-# 代码检查
-npm run lint
 ```
-
----
-
-## 定价
-
-| 等级 | 月费 | 图片生成 | 语音合成 | 声音克隆 |
-|------|------|----------|----------|----------|
-| Free | ¥0 | 50/月 | 20/月 | 0 |
-| Pro | ¥29 | 500/月 | 200/月 | 3 |
-| Enterprise | 定制 | 无限 | 无限 | 无限 |
 
 ---
 
 ## 支持与反馈
 
-- 文档：https://docs.avatarkit.com
-- 问题反馈：https://github.com/avatarkit/avatarkit-skill/issues
-- 联系：support@avatarkit.com
+- GitHub: https://github.com/rain1898/avatarkit
+- Issues: https://github.com/rain1898/avatarkit/issues
+- 文档: https://github.com/rain1898/avatarkit/blob/main/README.md
 
 ---
 

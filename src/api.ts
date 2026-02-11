@@ -1,5 +1,7 @@
 /**
  * api.ts - API Client for AvatarKit Service
+ * 
+ * 支持自定义后端 API，可配置 baseUrl 和 model providers
  */
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import FormData from 'form-data';
@@ -17,16 +19,33 @@ import {
   QuotaUsage,
 } from './types';
 
+export interface ProviderConfig {
+  // 图片生成提供商配置
+  imageProvider?: {
+    type: 'fal' | 'replicate' | 'custom';
+    apiKey: string;
+    endpoint?: string;
+  };
+  // 语音合成提供商配置
+  voiceProvider?: {
+    type: 'elevenlabs' | 'azure' | 'custom';
+    apiKey: string;
+    endpoint?: string;
+  };
+}
+
 export class AvatarKitApi {
   private client: AxiosInstance;
   private config: ApiConfig;
+  private providers?: ProviderConfig;
 
-  constructor(config: ApiConfig) {
+  constructor(config: ApiConfig, providers?: ProviderConfig) {
     this.config = {
       baseUrl: 'https://api.avatarkit.com/v1',
       timeout: 30000,
       ...config,
     };
+    this.providers = providers;
 
     this.client = axios.create({
       baseURL: this.config.baseUrl,
@@ -76,6 +95,11 @@ export class AvatarKitApi {
   // ==================== Image API ====================
 
   async generateImage(options: ImageGenerationOptions): Promise<ImageGenerationResult> {
+    // 如果使用自定义图片提供商
+    if (this.providers?.imageProvider?.type === 'custom') {
+      return this.generateImageWithCustomProvider(options);
+    }
+
     const response: AxiosResponse<ImageGenerationResult> = await this.client.post('/image/generate', options);
     return response.data;
   }
@@ -111,6 +135,11 @@ export class AvatarKitApi {
   // ==================== Voice API ====================
 
   async synthesizeVoice(options: VoiceSynthesisOptions): Promise<Buffer> {
+    // 如果使用自定义语音提供商
+    if (this.providers?.voiceProvider?.type === 'custom') {
+      return this.synthesizeVoiceWithCustomProvider(options);
+    }
+
     const response = await this.client.post('/voice/synthesize', options, {
       responseType: 'arraybuffer',
     });
@@ -161,6 +190,58 @@ export class AvatarKitApi {
   async getQuotaUsage(): Promise<QuotaUsage> {
     const response: AxiosResponse<QuotaUsage> = await this.client.get('/quota/usage');
     return response.data;
+  }
+
+  // ==================== Custom Provider Handlers ====================
+
+  private async generateImageWithCustomProvider(
+    options: ImageGenerationOptions
+  ): Promise<ImageGenerationResult> {
+    const endpoint = this.providers?.imageProvider?.endpoint;
+    if (!endpoint) {
+      throw new Error('Custom image provider endpoint not configured');
+    }
+
+    const response = await axios.post(endpoint, {
+      prompt: options.prompt,
+      width: options.width,
+      height: options.height,
+      seed: options.seed,
+    }, {
+      headers: {
+        'Authorization': `Bearer ${this.providers?.imageProvider?.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    return {
+      id: response.data.id || `custom_${Date.now()}`,
+      url: response.data.url || response.data.image_url,
+      status: 'completed',
+    };
+  }
+
+  private async synthesizeVoiceWithCustomProvider(
+    options: VoiceSynthesisOptions
+  ): Promise<Buffer> {
+    const endpoint = this.providers?.voiceProvider?.endpoint;
+    if (!endpoint) {
+      throw new Error('Custom voice provider endpoint not configured');
+    }
+
+    const response = await axios.post(endpoint, {
+      text: options.text,
+      voice_id: options.voiceId,
+      speed: options.speed,
+    }, {
+      headers: {
+        'Authorization': `Bearer ${this.providers?.voiceProvider?.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      responseType: 'arraybuffer',
+    });
+
+    return Buffer.from(response.data);
   }
 
   // ==================== Utility ====================

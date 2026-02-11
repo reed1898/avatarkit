@@ -6,13 +6,9 @@
 
 > AI 伴侣形象系统 - 让你的 OpenClaw Agent 拥有专属外貌、声音和动态表达
 
-[English](#english) | [中文](#中文)
-
 ---
 
-## 中文
-
-### ✨ 特性
+## ✨ 核心特性
 
 - 🎭 **形象创建** - 上传照片/选择预设/描述生成 → 统一参考图
 - 🖼️ **场景生成** - 根据对话自然生成 Agent 场景图片
@@ -31,20 +27,19 @@ Agent：[发图]
 ✅ AvatarKit 方式：
 用户：在干嘛？
 Agent：刚在海边散了会儿步，给你看看～ [附上海边照片]
-
-用户：今天好累
-Agent：辛苦啦，我在窗边泡了杯茶，要不要聊聊天？ [附上窗边照片]
 ```
 
-### 📦 安装
+---
 
-#### 通过 OpenClaw 安装（推荐）
+## 📦 安装
+
+### 通过 OpenClaw 安装（推荐）
 
 ```bash
 openclaw skill install https://github.com/rain1898/avatarkit/raw/main/SKILL.md
 ```
 
-#### 手动安装
+### 手动安装
 
 ```bash
 cd ~/.openclaw/workspace/skills
@@ -54,9 +49,80 @@ npm install
 npm run build
 ```
 
-### ⚙️ 配置
+---
 
-在 OpenClaw 配置中添加：
+## 🔌 后端配置
+
+AvatarKit 支持多种后端接入方式：
+
+### 方式一：使用 AvatarKit 官方 API（即将推出）
+
+```json
+{
+  "skills": {
+    "avatarkit": {
+      "config": {
+        "apiKey": "your_official_api_key",
+        "baseUrl": "https://api.avatarkit.com/v1"
+      }
+    }
+  }
+}
+```
+
+### 方式二：自建后端（推荐）
+
+1. **部署后端服务**
+   ```bash
+   cd backend/
+   npm install
+   # 配置环境变量
+   cp .env.example .env
+   # 编辑 .env 添加你的 API keys
+   npm run dev
+   ```
+
+2. **配置前端连接自建后端**
+   ```json
+   {
+     "skills": {
+       "avatarkit": {
+         "config": {
+           "apiKey": "your_backend_api_key",
+           "baseUrl": "http://localhost:3000/v1"
+         }
+       }
+     }
+   }
+   ```
+
+### 方式三：直连第三方提供商
+
+```json
+{
+  "skills": {
+    "avatarkit": {
+      "config": {
+        "apiKey": "your_skill_key",
+        "providers": {
+          "imageProvider": {
+            "type": "fal",
+            "apiKey": "your_fal_api_key"
+          },
+          "voiceProvider": {
+            "type": "elevenlabs",
+            "apiKey": "your_elevenlabs_api_key"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+---
+
+## ⚙️ 完整配置示例
 
 ```json
 {
@@ -65,16 +131,26 @@ npm run build
       "enabled": true,
       "config": {
         "apiKey": "your_api_key_here",
+        "baseUrl": "https://your-backend.com/v1",
+        
         "avatar": {
           "name": "小晴",
           "gender": "female",
           "style": "anime",
           "personality": "温柔、喜欢分享生活"
         },
+        
         "voice": {
           "enabled": true,
-          "voiceId": "preset_female_1"
+          "voiceId": "preset_female_1",
+          "cloneVoice": false
         },
+        
+        "memory": {
+          "enabled": true,
+          "contextWindow": 10
+        },
+        
         "behavior": {
           "imageFrequency": 0.3,
           "voiceFrequency": 0.1,
@@ -87,15 +163,18 @@ npm run build
 }
 ```
 
-### 🚀 使用
+---
 
-#### 自然对话
+## 🚀 使用
+
+### 自然对话
 
 ```typescript
 import { AvatarKit } from 'openclaw-avatarkit';
 
 const avatarkit = new AvatarKit({
   apiKey: 'your_api_key',
+  baseUrl: 'https://your-backend.com/v1',
   avatar: {
     name: '小晴',
     gender: 'female',
@@ -110,7 +189,7 @@ console.log(response.image);  // 图片 URL（可能为 null）
 console.log(response.voice);  // 语音 Buffer（可能为 null）
 ```
 
-#### 手动控制
+### 手动控制
 
 ```typescript
 // 生成特定场景
@@ -123,25 +202,51 @@ const voiceBuffer = await avatarkit.speak('你好呀！');
 await avatarkit.setPreference('favorite_color', '蓝色');
 ```
 
-### 📁 项目结构
+---
+
+## 🏗️ 自建后端
+
+详见 [`backend/README.md`](backend/README.md)
+
+快速开始：
+
+```bash
+cd backend/
+npm install
+
+# 配置环境变量
+export FAL_API_KEY="your_fal_key"
+export ELEVENLABS_API_KEY="your_elevenlabs_key"
+
+npm run dev
+```
+
+---
+
+## 📁 项目结构
 
 ```
 avatarkit/
-├── src/
-│   ├── index.ts      # 主入口
-│   ├── natural.ts    # ⭐ 自然交互引擎（核心）
-│   ├── avatar.ts     # 形象管理
-│   ├── image.ts      # 图片生成
-│   ├── voice.ts      # 语音合成
-│   ├── memory.ts     # 角色记忆
-│   ├── api.ts        # API 客户端
-│   └── types.ts      # 类型定义
-├── SKILL.md          # OpenClaw Skill 定义
-├── package.json
-└── tsconfig.json
+├── src/                # 前端 Skill 代码（开源）
+│   ├── index.ts
+│   ├── natural.ts     # ⭐ 自然交互引擎
+│   ├── avatar.ts
+│   ├── image.ts
+│   ├── voice.ts
+│   ├── memory.ts
+│   ├── api.ts
+│   └── types.ts
+├── backend/           # 后端 API 服务（内部使用）
+│   ├── src/
+│   └── package.json
+├── SKILL.md           # OpenClaw Skill 定义
+├── README.md
+└── package.json
 ```
 
-### 🔧 开发
+---
+
+## 🔧 开发
 
 ```bash
 # 安装依赖
@@ -157,7 +262,9 @@ npm run build
 npm test
 ```
 
-### 📝 命令列表
+---
+
+## 📝 命令列表
 
 | 命令 | 用法 | 说明 |
 |------|------|------|
@@ -168,64 +275,15 @@ npm test
 
 ---
 
-## English
+## 🤝 贡献
 
-### ✨ Features
-
-- 🎭 **Avatar Creation** - Upload photos / choose presets / describe to generate consistent reference images
-- 🖼️ **Scene Generation** - Generate contextual scene images based on conversation
-- 🎙️ **Voice Synthesis** - TTS + Voice Cloning
-- 🧠 **Character Memory** - Remember user preferences and naturally integrate into conversations
-
-### 🌟 Key Differentiator: Natural Interaction
-
-AvatarKit **does NOT use command-based interactions**! The Agent proactively decides when to send images/voice based on conversation context.
-
-```
-❌ Traditional:
-User: /pic at beach
-Agent: [sends image]
-
-✅ AvatarKit:
-User: What are you doing?
-Agent: Just took a walk by the beach, check it out~ [with photo]
-
-User: So tired today
-Agent: You worked hard~ I'm having tea by the window, want to chat? [with photo]
-```
-
-### 📦 Installation
-
-```bash
-openclaw skill install https://github.com/rain1898/avatarkit/raw/main/SKILL.md
-```
-
-### ⚙️ Configuration
-
-See [Configuration](#中文) section above.
-
-### 🛠️ Tech Stack
-
-- TypeScript 5.3+
-- Node.js 18+
-- OpenClaw SDK
-- FAL.ai (Image Generation)
-- ElevenLabs (Voice Synthesis)
-
-### 📄 License
-
-MIT License - see [LICENSE](LICENSE) file
+欢迎提交 Pull Request！
 
 ---
 
-## 🤝 Contributing
+## 📄 许可证
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📮 Contact
-
-- Issues: [GitHub Issues](https://github.com/rain1898/avatarkit/issues)
-- Email: support@avatarkit.com
+MIT License - 详见 [LICENSE](LICENSE)
 
 ---
 
